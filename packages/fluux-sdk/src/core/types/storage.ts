@@ -261,3 +261,76 @@ export interface StorageAdapter {
    */
   clearAll?: (jid: string) => Promise<void>
 }
+
+// ==================== KV Storage ====================
+// Abstract key-value storage for settings, tokens, and simple persistence
+
+/**
+ * Interface for key-value storage adapters.
+ * Used for storing simple tokens, settings, and local state where
+ * synchronous localStorage is not available (like React Native).
+ */
+export interface KVStorageAdapter {
+  getItem(key: string): Promise<string | null> | string | null
+  setItem(key: string, value: string): Promise<void> | void
+  removeItem(key: string): Promise<void> | void
+}
+
+// ==================== Message Storage ====================
+// Abstract storage for chat messages to replace hardcoded IndexedDB
+
+import type { Message } from './chat'
+import type { RoomMessage } from './room'
+
+/**
+ * Options for querying messages.
+ */
+export interface GetMessagesOptions {
+  /** Maximum number of messages to return */
+  limit?: number
+  /** Only return messages before this timestamp */
+  before?: Date
+  /** Only return messages after this timestamp */
+  after?: Date
+  /** If true, return the latest N messages */
+  latest?: boolean
+}
+
+/**
+ * Interface for message storage adapters.
+ * Implement this to provide persistence for messages (e.g., SQLite in React Native).
+ */
+export interface MessageStorageAdapter {
+  // Chat Messages
+  saveMessage(message: Message): Promise<void>
+  saveMessages(messages: Message[]): Promise<void>
+  getMessage(id: string): Promise<Message | null>
+  getMessageByStanzaId(stanzaId: string): Promise<Message | null>
+  getMessages(conversationId: string, options?: GetMessagesOptions): Promise<Message[]>
+  getMessageCount(conversationId: string): Promise<number>
+  getTotalMessageCount(): Promise<number>
+  updateMessage(id: string, updates: Partial<Message>): Promise<void>
+  deleteMessage(id: string): Promise<void>
+  deleteConversationMessages(conversationId: string): Promise<void>
+
+  // Room Messages
+  saveRoomMessage(message: RoomMessage): Promise<void>
+  saveRoomMessages(messages: RoomMessage[]): Promise<void>
+  getRoomMessage(id: string): Promise<RoomMessage | null>
+  getRoomMessageByStanzaId(stanzaId: string): Promise<RoomMessage | null>
+  getRoomMessages(roomJid: string, options?: GetMessagesOptions): Promise<RoomMessage[]>
+  getRoomMessageCount(roomJid: string): Promise<number>
+  getTotalRoomMessageCount(): Promise<number>
+  updateRoomMessage(id: string, updates: Partial<RoomMessage>): Promise<void>
+  updateRoomMessageReactions(messageId: string, reactorNick: string, emojis: string[]): Promise<boolean>
+  deleteRoomMessages(roomJid: string): Promise<void>
+  deleteRoomMessage(id: string): Promise<void>
+  
+  // Scoping / Utility
+  flushPendingRoomMessages(): Promise<void>
+  clearAllMessages(): Promise<void>
+  getOldestMessageTimestamp(conversationId: string): Promise<Date | null>
+  getOldestRoomMessageTimestamp(roomJid: string): Promise<Date | null>
+  iterateAllMessages(batchSize: number, onBatch: (messages: Message[]) => Promise<void>): Promise<void>
+  iterateAllRoomMessages(batchSize: number, onBatch: (messages: RoomMessage[]) => Promise<void>): Promise<void>
+}

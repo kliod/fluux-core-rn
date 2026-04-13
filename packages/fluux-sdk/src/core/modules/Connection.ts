@@ -1360,14 +1360,14 @@ export class Connection extends BaseModule {
       const bareJid = getBareJid(jid)
       fastModule.fetchToken = () => fetchFastToken(bareJid)
       fastModule.saveToken = options.rememberSession
-        ? (t: { mechanism: string; token: string; expiry?: string }) => {
+        ? async (t: { mechanism: string; token: string; expiry?: string }) => {
             logInfo(`FAST token saved (mechanism: ${t.mechanism}, expiry: ${t.expiry ?? 'none'})`)
-            saveFastToken(bareJid, t)
+            await saveFastToken(bareJid, t)
           }
         : () => { /* rememberSession disabled — do not persist FAST token */ }
-      fastModule.deleteToken = () => {
+      fastModule.deleteToken = async () => {
         logInfo('FAST token invalidated/deleted')
-        deleteFastToken(bareJid)
+        await deleteFastToken(bareJid)
       }
     }
 

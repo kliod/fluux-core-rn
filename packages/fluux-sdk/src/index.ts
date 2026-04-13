@@ -557,11 +557,11 @@ export type { DiscoveryResult } from './utils/websocketDiscovery'
 // =============================================================================
 
 // FAST token utilities (XEP-0484)
-export { hasFastToken, deleteFastToken } from './core/fastTokenStorage'
+export { hasFastToken, deleteFastToken, setKVStorageAdapter } from './core/fastTokenStorage'
 
 // Storage adapters for session persistence
 export { sessionStorageAdapter } from './utils/sessionStorageAdapter'
-export type { StorageAdapter, SessionState, StoredCredentials, JoinedRoomInfo } from './core/types'
+export type { StorageAdapter, SessionState, StoredCredentials, JoinedRoomInfo, KVStorageAdapter, MessageStorageAdapter } from './core/types'
 
 // Proxy adapter for WebSocket-to-TCP bridging (desktop apps)
 export type { ProxyAdapter, ProxyStartResult } from './core/types'
@@ -603,7 +603,10 @@ export {
   // Utility
   clearAllMessages,
   isMessageCacheAvailable,
+  setMessageStorageAdapter,
 } from './utils/messageCache'
+export { IndexedDBMessageAdapter } from './utils/indexedDbAdapter'
+export { InMemoryMessageAdapter } from './utils/inMemoryAdapter'
 export type { GetMessagesOptions } from './utils/messageCache'
 
 // Avatar cache operations

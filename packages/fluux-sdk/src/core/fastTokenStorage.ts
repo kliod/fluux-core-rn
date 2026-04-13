@@ -1,7 +1,7 @@
 /**
  * FAST Token Storage (XEP-0484)
  *
- * Provides localStorage-backed persistence for FAST authentication tokens.
+ * Provides KVStorage-backed persistence for FAST authentication tokens.
  * Tokens allow password-less reconnection for up to 14 days on web.
  *
  * Storage key pattern: `fluux:fast-token:{bare-jid}`
@@ -9,6 +9,8 @@
  *
  * @see https://xmpp.org/extensions/xep-0484.html
  */
+
+import type { KVStorageAdapter } from './types/storage'
 
 const STORAGE_PREFIX = 'fluux:fast-token:'
 
@@ -28,16 +30,27 @@ function storageKey(jid: string): string {
   return `${STORAGE_PREFIX}${jid}`
 }
 
+// Global active KV storage adapter (defaults to synchronous localStorage if available)
+let activeKVStorage: KVStorageAdapter = {
+  getItem: (key) => typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null,
+  setItem: (key, value) => { if (typeof localStorage !== 'undefined') localStorage.setItem(key, value) },
+  removeItem: (key) => { if (typeof localStorage !== 'undefined') localStorage.removeItem(key) }
+}
+
+export function setKVStorageAdapter(adapter: KVStorageAdapter) {
+  activeKVStorage = adapter
+}
+
 /**
- * Save a FAST token to localStorage for the given JID.
+ * Save a FAST token to KV storage for the given JID.
  *
  * The expiry is capped at 14 days from now. If the server provides
  * an earlier expiry, that is preserved.
  */
-export function saveFastToken(
+export async function saveFastToken(
   jid: string,
   tokenData: { mechanism: string; token: string; expiry?: string }
-): void {
+): Promise<void> {
   const maxExpiry = new Date(Date.now() + MAX_TTL_MS).toISOString()
   let expiry = maxExpiry
 
@@ -55,50 +68,54 @@ export function saveFastToken(
   }
 
   try {
-    localStorage.setItem(storageKey(jid), JSON.stringify(stored))
+    await activeKVStorage.setItem(storageKey(jid), JSON.stringify(stored))
   } catch {
-    // localStorage full or unavailable — token won't persist
+    // storage full or unavailable — token won't persist
   }
 }
 
 /**
- * Retrieve a FAST token from localStorage for the given JID.
+ * Retrieve a FAST token from storage for the given JID.
  *
  * Returns null if no token exists or the token has expired.
  * Expired tokens are auto-deleted (lazy cleanup).
  */
-export function fetchFastToken(jid: string): FastToken | null {
+export async function fetchFastToken(jid: string): Promise<FastToken | null> {
   try {
-    const raw = localStorage.getItem(storageKey(jid))
+    const raw = await activeKVStorage.getItem(storageKey(jid))
     if (!raw) return null
 
     const stored: FastToken = JSON.parse(raw)
 
     // Validate required fields
     if (!stored.mechanism || !stored.token || !stored.expiry) {
-      localStorage.removeItem(storageKey(jid))
+      await activeKVStorage.removeItem(storageKey(jid))
       return null
     }
 
     // Check expiry
     if (new Date(stored.expiry) <= new Date()) {
-      localStorage.removeItem(storageKey(jid))
+      await activeKVStorage.removeItem(storageKey(jid))
       return null
     }
 
     return stored
   } catch {
     // Corrupted data — clean up
-    localStorage.removeItem(storageKey(jid))
+    try {
+      await activeKVStorage.removeItem(storageKey(jid))
+    } catch {}
     return null
   }
 }
 
 /**
- * Delete the FAST token for the given JID from localStorage.
+ * Delete the FAST token for the given JID from storage.
  */
-export function deleteFastToken(jid: string): void {
-  localStorage.removeItem(storageKey(jid))
+export async function deleteFastToken(jid: string): Promise<void> {
+  try {
+    await activeKVStorage.removeItem(storageKey(jid))
+  } catch {}
 }
 
 /**
@@ -107,6 +124,6 @@ export function deleteFastToken(jid: string): void {
  * This only checks client-side token existence and expiry.
  * Server-side FAST support is verified during SASL2 negotiation by xmpp.js.
  */
-export function hasFastToken(jid: string): boolean {
-  return fetchFastToken(jid) !== null
+export async function hasFastToken(jid: string): Promise<boolean> {
+  return (await fetchFastToken(jid)) !== null
 }

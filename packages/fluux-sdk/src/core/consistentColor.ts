@@ -1,3 +1,5 @@
+import { sha1 } from '@noble/hashes/legacy.js'
+
 /**
  * XEP-0392: Consistent Color Generation
  *
@@ -180,9 +182,8 @@ export async function generateHueAngle(input: string): Promise<number> {
   const encoder = new TextEncoder()
   const data = encoder.encode(input)
 
-  // SHA-1 hash
-  const hashBuffer = await crypto.subtle.digest('SHA-1', data)
-  const hashArray = new Uint8Array(hashBuffer)
+  // SHA-1 hash using @noble/hashes (compatible with React Native)
+  const hashArray = sha1(data)
 
   // Extract least-significant 16 bits (first two bytes, little-endian)
   // Per XEP-0392: "the two least significant bits of the hash (first two bytes, with the second byte being the most significant one)"

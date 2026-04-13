@@ -17,11 +17,24 @@ function isTauri(): boolean {
 }
 
 /**
+ * Check if running in React Native
+ */
+function isReactNative(): boolean {
+  return typeof navigator !== 'undefined' && navigator.product === 'ReactNative'
+}
+
+/**
  * Detect the current platform.
  * Results are cached after first detection.
  */
 export async function detectPlatform(): Promise<Platform> {
   if (cachedPlatform) {
+    return cachedPlatform
+  }
+
+  // Check if running in React Native
+  if (isReactNative()) {
+    cachedPlatform = 'mobile'
     return cachedPlatform
   }
 
@@ -46,7 +59,7 @@ export async function detectPlatform(): Promise<Platform> {
       cachedPlatform = 'desktop'
     }
   } else {
-    // No Tauri = web browser
+    // No Tauri and no RN = web browser
     cachedPlatform = 'web'
   }
 
@@ -61,6 +74,10 @@ export async function detectPlatform(): Promise<Platform> {
 export function getCachedPlatform(): Platform | null {
   if (cachedPlatform) {
     return cachedPlatform
+  }
+
+  if (isReactNative()) {
+    return 'mobile'
   }
 
   // Synchronous fallback: if Tauri detected, assume desktop

@@ -155,6 +155,8 @@ export type {
   SessionState,
   StoredCredentials,
   StorageAdapter,
+  KVStorageAdapter,
+  MessageStorageAdapter,
 } from './storage'
 
 // Proxy types

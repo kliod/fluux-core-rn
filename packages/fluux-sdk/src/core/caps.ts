@@ -92,6 +92,7 @@ export function calculateVerificationString(): string {
 
   return identityStr + featuresStr
 }
+import { sha1 } from '@noble/hashes/legacy.js'
 
 /**
  * Calculate the SHA-1 hash of the verification string and base64 encode it
@@ -102,9 +103,8 @@ export async function calculateCapsHash(): Promise<string> {
   const encoder = new TextEncoder()
   const data = encoder.encode(verString)
 
-  // Use Web Crypto API for SHA-1
-  const hashBuffer = await crypto.subtle.digest('SHA-1', data)
-  const hashArray = new Uint8Array(hashBuffer)
+  // Use @noble/hashes for synchronous SHA-1 compatible with React Native
+  const hashArray = sha1(data)
 
   // Convert to base64
   return btoa(String.fromCharCode(...hashArray))

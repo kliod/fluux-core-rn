@@ -47,7 +47,8 @@ describe('messageCache', () => {
     // This ensures test isolation with fake-indexeddb
     globalThis.indexedDB = new IDBFactory()
     // Reset the module's internal db reference
-    ;(messageCache as { _resetDBForTesting?: () => void })._resetDBForTesting?.()
+    const resetFn = (messageCache as any)._resetDBForTesting
+    if (resetFn) await resetFn()
   })
 
   afterEach(async () => {
